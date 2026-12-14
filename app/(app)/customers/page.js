@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { rm } from "@/lib/money";
+import { money, custId } from "@/lib/money";
 import { CustomerForm } from "./form";
 
 export default async function Customers({ searchParams }) {
@@ -19,15 +19,15 @@ export default async function Customers({ searchParams }) {
       <h1>Customers</h1>
       <div className="card overflow-x-auto">
         <table className="tbl">
-          <thead><tr><th>Name</th><th>Phone</th><th>SST No.</th><th className="num">Terms</th>
+          <thead><tr><th>Name</th><th>Phone</th><th>Customer ID</th><th className="num">Terms</th>
             {admin && <><th className="num">Credit limit</th><th className="num">Outstanding</th><th></th></>}</tr></thead>
           <tbody>
             {customers.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td><td>{c.phone}</td><td>{c.sstNo}</td><td className="num">{c.termsDays} days</td>
+                <td>{c.name}</td><td>{c.phone}</td><td className="font-mono text-xs">{custId(c.id)}</td><td className="num">{c.termsDays} days</td>
                 {admin && <>
-                  <td className="num">{c.creditLimit ? rm(c.creditLimit) : "—"}</td>
-                  <td className={`num ${c.creditLimit && owed[c.id] > c.creditLimit ? "text-red-600 font-medium" : ""}`}>{rm(owed[c.id] || 0)}</td>
+                  <td className="num">{c.creditLimit ? money(c.creditLimit) : "—"}</td>
+                  <td className={`num ${c.creditLimit && owed[c.id] > c.creditLimit ? "text-red-600 font-medium" : ""}`}>{money(owed[c.id] || 0)}</td>
                   <td><Link href={`/customers?edit=${c.id}`} className="text-blue-600 text-xs">Edit</Link></td>
                 </>}
               </tr>

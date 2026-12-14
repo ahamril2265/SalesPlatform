@@ -44,8 +44,9 @@ model Product {
   id        Int         @id @default(autoincrement())
   code      String      @unique
   name      String
-  unit      String      @default("pcs")
-  price     Int         // selling price, sen
+  unit      String      @default("Unit") // base unit name
+  category  String?
+  price     Int         // selling price per base unit, sen
   cost      Int         @default(0) // unit cost, sen
   taxRate   Int         @default(0) // SST percent: 0, 5, 6, 8, 10
   stock     Int         @default(0) // on hand
@@ -56,6 +57,20 @@ model Product {
   lines     OrderLine[]
   invLines  InvoiceLine[]
   moves     StockMove[]
+  uoms      ProductUom[]
+}
+
+// Extra selling units. Stock is always counted in the product's base unit;
+// factor = how many base units are in one of these (e.g. Carton = 50).
+model ProductUom {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  factor    Int
+  price     Int     // sen, for one of this unit
+
+  @@unique([productId, name])
 }
 
 model StockMove {
@@ -108,8 +123,10 @@ model OrderLine {
   order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId Int
   product   Product @relation(fields: [productId], references: [id])
-  qty       Int
-  price     Int
+  uom       String  @default("Unit")
+  factor    Int     @default(1) // base units per uom
+  qty       Int     // in uom
+  price     Int     // per uom
   discount  Int     @default(0) // percent
   taxRate   Int
 }
@@ -140,13 +157,15 @@ model InvoiceLine {
   productId   Int
   product     Product @relation(fields: [productId], references: [id])
   description String
+  uom         String  @default("Unit")
+  factor      Int     @default(1)
   qty         Int
   price       Int
   discount    Int
   taxRate     Int
   amount      Int     // after discount, before tax
   tax         Int
-  cost        Int     // unit cost at time of sale
+  cost        Int     // base-unit cost at time of sale
 }
 
 model CreditNote {
@@ -166,6 +185,7 @@ model Payment {
   date      DateTime @default(now())
   amount    Int
   method    String   // cash, bank transfer, cheque, card
+  account   String?  // receiving account name, e.g. "BIBD Current A/C"
   reference String?
 }
 

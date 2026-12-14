@@ -10,7 +10,7 @@ export async function addExpense(_prev, f) {
     const admin = await requireAdmin();
     const s = (k) => String(f.get(k) || "").trim();
     const data = { date: new Date(s("date") || Date.now()), supplier: s("supplier"), category: s("category") || "General",
-      reference: s("reference") || null, amount: toSen(f.get("amount")), tax: toSen(f.get("tax")), notes: s("notes") || null };
+      reference: s("reference") || null, amount: toSen(f.get("amount")), notes: s("notes") || null };
     if (!data.supplier || data.amount <= 0) throw new Error("Supplier and amount are required");
     const e = await db.expense.create({ data });
     await log(admin, "create", "expense", e.id, data);

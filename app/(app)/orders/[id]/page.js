@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { rm, fmtDate, lineCalc } from "@/lib/money";
+import { money, fmtDate, lineCalc } from "@/lib/money";
 import { Badge } from "@/components/ui";
 import { AdminActions, DeleteDraft } from "./buttons";
 
@@ -37,28 +37,30 @@ export default async function OrderPage({ params }) {
       </div>
       <div className="card overflow-x-auto">
         <table className="tbl">
-          <thead><tr><th>Product</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Disc</th><th className="num">SST</th><th className="num">Amount</th>{o.status === "SUBMITTED" && <th className="num">Available</th>}</tr></thead>
+          <thead><tr><th>Product</th><th className="num">Qty</th><th>UOM</th><th className="num">Price</th><th className="num">Disc</th><th className="num">Amount</th>{o.status === "SUBMITTED" && <th className="num">Available</th>}</tr></thead>
           <tbody>
             {o.lines.map((l) => {
               const c = lineCalc(l);
               const avail = l.product.stock - l.product.reserved;
+              const need = l.qty * l.factor;
               return (
                 <tr key={l.id}>
-                  <td>{l.product.code} · {l.product.name}</td><td className="num">{l.qty}</td><td className="num">{rm(l.price)}</td>
-                  <td className="num">{l.discount}%</td><td className="num">{rm(c.tax)}</td><td className="num">{rm(c.amount)}</td>
-                  {o.status === "SUBMITTED" && <td className={`num ${l.qty > avail ? "text-red-600 font-medium" : "text-green-700"}`}>{avail}</td>}
+                  <td>{l.product.code} · {l.product.name}</td><td className="num">{l.qty}</td><td>{l.uom}{l.factor > 1 ? ` (${l.factor})` : ""}</td><td className="num">{money(l.price)}</td>
+                  <td className="num">{l.discount}%</td><td className="num">{money(c.amount)}</td>
+                  {o.status === "SUBMITTED" && <td className={`num ${need > avail ? "text-red-600 font-medium" : "text-green-700"}`}>{avail} {l.product.unit}</td>}
                 </tr>
               );
             })}
           </tbody>
         </table>
         <div className="text-right text-sm mt-3 space-y-1">
-          <div>Subtotal {rm(o.subtotal)}</div><div>SST {rm(o.tax)}</div><div className="text-lg font-semibold">Total {rm(o.total)}</div>
+          <div className="text-lg font-semibold">Total {money(o.total)}</div>
         </div>
       </div>
-      {credit?.over && <div className="card border-amber-300 bg-amber-50 text-sm">⚠ Credit limit warning: customer already owes {rm(credit.owed)}; this order takes them over their limit of {rm(o.customer.creditLimit)}.</div>}
+      {credit?.over && <div className="card border-amber-300 bg-amber-50 text-sm">⚠ Credit limit warning: customer already owes {money(credit.owed)}; this order takes them over their limit of {money(o.customer.creditLimit)}.</div>}
       <div className="flex gap-2 flex-wrap">
         {editable && <Link href={`/orders/${o.id}/edit`} className="btn">Edit / resubmit</Link>}
+        {isAdmin(user) && o.status === "SUBMITTED" && <Link href={`/orders/${o.id}/edit`} className="btn-light">Edit order</Link>}
         {editable && <DeleteDraft id={o.id} />}
         {isAdmin(user) && <AdminActions id={o.id} status={o.status} />}
       </div>

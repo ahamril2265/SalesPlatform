@@ -8,7 +8,7 @@ const NAV = [
   { href: "/orders", label: "Orders", roles: ["ADMIN", "SALES"] },
   { href: "/customers", label: "Customers", roles: ["ADMIN", "SALES"] },
   { href: "/review", label: "Order Review", roles: ["ADMIN"] },
-  { href: "/invoices", label: "Invoices", roles: ["ADMIN"] },
+  { href: "/invoices", label: "Invoices", roles: ["ADMIN", "SALES"] },
   { href: "/payments", label: "Payments", roles: ["ADMIN"] },
   { href: "/expenses", label: "Expenses", roles: ["ADMIN"] },
   { href: "/reports", label: "Reports", roles: ["ADMIN"] },

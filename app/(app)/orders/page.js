@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { rm, fmtDate } from "@/lib/money";
+import { money, fmtDate } from "@/lib/money";
 import { Badge } from "@/components/ui";
 
 export default async function Orders({ searchParams }) {
@@ -30,7 +30,7 @@ export default async function Orders({ searchParams }) {
                 <td><Link href={`/orders/${o.id}`} className="text-blue-600 font-mono text-xs">{o.number}</Link></td>
                 <td>{fmtDate(o.createdAt)}</td><td>{o.customer.name}</td>
                 {isAdmin(user) && <td>{o.salesperson.name}</td>}
-                <td><Badge s={o.status} /></td><td className="num">{rm(o.total)}</td>
+                <td><Badge s={o.status} /></td><td className="num">{money(o.total)}</td>
               </tr>
             ))}
             {!orders.length && <tr><td colSpan={6} className="text-slate-500">No orders yet.</td></tr>}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
-import { rm, fmtDate } from "@/lib/money";
+import { money, fmtDate } from "@/lib/money";
 import { Badge } from "@/components/ui";
 
 export default async function Review() {
@@ -20,14 +20,14 @@ export default async function Review() {
           <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Salesperson</th><th>Status</th><th>Stock</th><th className="num">Total</th></tr></thead>
           <tbody>
             {orders.map((o) => {
-              const short = o.status === "SUBMITTED" && o.lines.some((l) => l.qty > l.product.stock - l.product.reserved);
+              const short = o.status === "SUBMITTED" && o.lines.some((l) => l.qty * l.factor > l.product.stock - l.product.reserved);
               return (
                 <tr key={o.id}>
                   <td><Link href={`/orders/${o.id}`} className="text-blue-600 font-mono text-xs">{o.number}</Link></td>
                   <td>{fmtDate(o.updatedAt)}</td><td>{o.customer.name}</td><td>{o.salesperson.name}</td>
                   <td><Badge s={o.status} /></td>
                   <td>{short ? <span className="text-red-600 text-xs">Short</span> : <span className="text-green-700 text-xs">OK</span>}</td>
-                  <td className="num">{rm(o.total)}</td>
+                  <td className="num">{money(o.total)}</td>
                 </tr>
               );
             })}

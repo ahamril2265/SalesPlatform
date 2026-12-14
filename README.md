@@ -33,11 +33,11 @@ npm run dev
 4. **Vercel** – *Add New → Project*, import the repo. Under *Environment Variables* add:
    - `DATABASE_URL` – the Neon pooled string
    - `AUTH_SECRET` – a long random string
-   - `COMPANY_NAME`, `COMPANY_DETAIL`, `COMPANY_SST` – printed on invoices
+   - `COMPANY_NAME`, `COMPANY_DETAIL` – optional, printed on invoices (defaults are in `lib/money.js`)
 5. Deploy. Sign in with the admin account and add your salespeople under **Users**.
 
 After schema changes, run `npm run db:push` against Neon before deploying.
 
 ## Product CSV import
 
-Columns: `code,name,unit,price,cost,taxRate,stock` – taxRate is 0, 5, 10 (sales tax) or 6, 8 (service tax).
+Columns: `code,name,category,unit,price,cost,stock,outer_qty,outer_price,carton_qty,carton_price` (BND). See `data/products.csv`.

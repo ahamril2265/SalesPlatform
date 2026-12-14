@@ -16,8 +16,8 @@ export const Badge = ({ s, children }) => (
 export function StockBadge({ p }) {
   const avail = p.stock - p.reserved;
   if (avail <= 0) return <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700">Out of stock</span>;
-  if (avail <= p.lowStock) return <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800">Low · {avail}</span>;
-  return <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">In stock · {avail}</span>;
+  if (avail <= p.lowStock) return <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800">Low · {avail} {p.unit}</span>;
+  return <span className="inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">In stock · {avail} {p.unit}</span>;
 }
 
 export const Stat = ({ label, value, sub }) => (

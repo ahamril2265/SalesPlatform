@@ -14,7 +14,6 @@ export async function GET(req) {
   let rows;
   if (type === "pnl") rows = [["Item", "RM"], ["Sales", amt(d.pnl.revenue)], ["Cost of goods sold", amt(d.pnl.cogs)], ["Gross profit", amt(d.pnl.gross)],
     ...Object.entries(d.pnl.byCategory).map(([c, v]) => [`Expense: ${c}`, amt(v)]), ["Net profit", amt(d.pnl.net)]];
-  else if (type === "sst") rows = [["Rate %", "Taxable value", "SST"], ...d.sst.map((s) => [s.rate, amt(s.taxable), amt(s.tax)])];
   else if (type === "salesperson") rows = [["Salesperson", "Invoices", "Sales"], ...d.bySales.map((s) => [s.name, s.invoices, amt(s.revenue)])];
   else if (type === "product") rows = [["Code", "Product", "Qty", "Sales", "Cost", "Margin"], ...d.byProduct.map((x) => [x.code, x.name, x.qty, amt(x.revenue), amt(x.cost), amt(x.revenue - x.cost)])];
   else if (type === "ageing") rows = [["Customer", "Not due", "1-30", "31-60", "61-90", "90+", "Total"], ...d.ageing.map((a) => [a.name, amt(a.current), amt(a.d30), amt(a.d60), amt(a.d90), amt(a.d90p), amt(a.total)])];

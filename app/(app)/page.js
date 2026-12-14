@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { rm } from "@/lib/money";
+import { money } from "@/lib/money";
 import { Stat, Badge } from "@/components/ui";
 
 export default async function Dashboard() {
@@ -29,18 +29,18 @@ export default async function Dashboard() {
     <div className="space-y-6">
       <h1>Hello, {user.name}</h1>
       <div className="grid md:grid-cols-4 gap-4">
-        <Stat label={admin ? "Sales this month" : "My sales this month"} value={rm(monthSales._sum.subtotal)} />
+        <Stat label={admin ? "Sales this month" : "My sales this month"} value={money(monthSales._sum.subtotal)} />
         {admin
           ? <Link href="/review"><Stat label="Orders waiting for review" value={count.SUBMITTED || 0} sub={`${count.APPROVED || 0} approved, not yet invoiced`} /></Link>
           : <Stat label="My orders pending" value={(count.SUBMITTED || 0) + (count.APPROVED || 0)} sub={`${count.REJECTED || 0} rejected · ${count.DRAFT || 0} drafts`} />}
-        {admin && <Link href="/reports"><Stat label="Owed by customers" value={rm(receivable.total)} sub={`${rm(receivable.overdue)} overdue`} /></Link>}
+        {admin && <Link href="/reports"><Stat label="Owed by customers" value={money(receivable.total)} sub={`${money(receivable.overdue)} overdue`} /></Link>}
         <Link href="/products"><Stat label="Low / out of stock" value={low.length} /></Link>
       </div>
       <div className="grid md:grid-cols-2 gap-6">
         <div className="card">
           <div className="flex justify-between items-center"><h2>Recent orders</h2><Link href="/orders/new" className="btn">+ New order</Link></div>
           <table className="tbl"><tbody>{recent.map((o) => (
-            <tr key={o.id}><td><Link href={`/orders/${o.id}`} className="text-blue-600 font-mono text-xs">{o.number}</Link></td><td>{o.customer.name}</td><td><Badge s={o.status} /></td><td className="num">{rm(o.total)}</td></tr>
+            <tr key={o.id}><td><Link href={`/orders/${o.id}`} className="text-blue-600 font-mono text-xs">{o.number}</Link></td><td>{o.customer.name}</td><td><Badge s={o.status} /></td><td className="num">{money(o.total)}</td></tr>
           ))}{!recent.length && <tr><td className="text-slate-500">No orders yet.</td></tr>}</tbody></table>
         </div>
         <div className="card">
