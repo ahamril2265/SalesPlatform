@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n-server";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { money, custId } from "@/lib/money";
 import { CustomerForm } from "./form";
 
 export default async function Customers({ searchParams }) {
+  const t = await getT();
   const user = await requireUser();
   const admin = isAdmin(user);
   const { edit } = await searchParams;
@@ -16,11 +18,11 @@ export default async function Customers({ searchParams }) {
   const editing = admin && edit ? customers.find((c) => c.id === Number(edit)) : null;
   return (
     <div className="space-y-6">
-      <h1>Customers</h1>
+      <h1>{t("Customers")}</h1>
       <div className="card overflow-x-auto">
         <table className="tbl">
-          <thead><tr><th>Name</th><th>Phone</th><th>Customer ID</th><th className="num">Terms</th>
-            {admin && <><th className="num">Credit limit</th><th className="num">Outstanding</th><th></th></>}</tr></thead>
+          <thead><tr><th>{t("Name")}</th><th>{t("Phone")}</th><th>{t("Customer ID")}</th><th className="num">{t("Terms")}</th>
+            {admin && <><th className="num">{t("Credit limit")}</th><th className="num">{t("Outstanding")}</th><th></th></>}</tr></thead>
           <tbody>
             {customers.map((c) => (
               <tr key={c.id}>
@@ -28,7 +30,7 @@ export default async function Customers({ searchParams }) {
                 {admin && <>
                   <td className="num">{c.creditLimit ? money(c.creditLimit) : "—"}</td>
                   <td className={`num ${c.creditLimit && owed[c.id] > c.creditLimit ? "text-red-600 font-medium" : ""}`}>{money(owed[c.id] || 0)}</td>
-                  <td><Link href={`/customers?edit=${c.id}`} className="text-blue-600 text-xs">Edit</Link></td>
+                  <td><Link href={`/customers?edit=${c.id}`} className="text-blue-600 text-xs">{t("Edit")}</Link></td>
                 </>}
               </tr>
             ))}

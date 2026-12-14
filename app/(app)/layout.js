@@ -1,5 +1,8 @@
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { getSettings } from "@/lib/settings";
+import { getT } from "@/lib/i18n-server";
+import { LanguageSwitcher } from "@/components/I18n";
+import NavLinks from "@/components/NavLinks";
 import { logout } from "../login/actions";
 
 const NAV = [
@@ -12,25 +15,29 @@ const NAV = [
   { href: "/payments", label: "Payments", roles: ["ADMIN"] },
   { href: "/expenses", label: "Expenses", roles: ["ADMIN"] },
   { href: "/reports", label: "Reports", roles: ["ADMIN"] },
+  { href: "/finance", label: "Financial Audit", roles: ["ADMIN"] },
   { href: "/users", label: "Users", roles: ["ADMIN"] },
   { href: "/audit", label: "Audit Log", roles: ["ADMIN"] },
+  { href: "/settings", label: "Business Settings", roles: ["ADMIN"] },
 ];
 
 export default async function AppLayout({ children }) {
-  const user = await requireUser();
+  const [user, s, t] = await Promise.all([requireUser(), getSettings(), getT()]);
+  const links = NAV.filter((n) => n.roles.includes(user.role)).map((n) => ({ href: n.href, label: t(n.label) }));
   return (
     <div className="md:flex min-h-screen">
-      <aside className="no-print md:w-56 bg-slate-900 text-slate-200 md:min-h-screen p-4 flex md:flex-col gap-1 overflow-x-auto">
+      <aside className="no-print md:w-60 bg-slate-900 text-slate-200 md:min-h-screen p-4 flex md:flex-col gap-1 overflow-x-auto md:sticky md:top-0 md:h-screen">
         <div className="hidden md:block mb-4">
-          <div className="font-semibold text-white">Sales & Accounts</div>
-          <div className="text-xs text-slate-400">{user.name} · {user.role === "ADMIN" ? "Admin" : "Salesperson"}</div>
+          <div className="font-semibold text-white leading-tight">{s.companyName}</div>
+          <div className="text-xs text-slate-400 mt-1">{user.name} · {user.role === "ADMIN" ? t("Admin") : t("Salesperson")}</div>
         </div>
-        {NAV.filter((n) => n.roles.includes(user.role)).map((n) => (
-          <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm hover:bg-slate-800">{n.label}</Link>
-        ))}
-        <form action={logout} className="md:mt-auto">
-          <button className="whitespace-nowrap rounded-md px-3 py-2 text-sm text-slate-400 hover:bg-slate-800 w-full text-left">Sign out</button>
-        </form>
+        <NavLinks links={links} />
+        <div className="md:mt-auto flex md:flex-col gap-2 pt-2">
+              <LanguageSwitcher className="bg-slate-800 text-slate-100 border-slate-700" />
+          <form action={logout}>
+            <button className="whitespace-nowrap rounded-md px-3 py-2 text-sm text-slate-400 hover:bg-slate-800 w-full text-left">{t("Sign out")}</button>
+          </form>
+        </div>
       </aside>
       <main className="flex-1 p-4 md:p-8 max-w-6xl">{children}</main>
     </div>

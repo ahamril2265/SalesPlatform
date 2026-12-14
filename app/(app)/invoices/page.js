@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n-server";
 import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { money, fmtDate, payStatus, custId } from "@/lib/money";
@@ -6,6 +7,7 @@ import { money, fmtDate, payStatus, custId } from "@/lib/money";
 const FILTERS = [["", "All"], ["unpaid", "Unpaid"], ["overdue", "Overdue"], ["PAID", "Paid"], ["CANCELLED", "Cancelled"]];
 
 export default async function Invoices({ searchParams }) {
+  const t = await getT();
   const user = await requireUser();
   const admin = isAdmin(user);
   const { status = "" } = await searchParams;
@@ -25,7 +27,7 @@ export default async function Invoices({ searchParams }) {
       </div>
       <div className="card overflow-x-auto">
         <table className="tbl">
-          <thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th>Customer</th>{admin && <th>Salesperson</th>}<th>Payment status</th><th className="num">Total</th><th className="num">Paid</th><th className="num">Balance</th></tr></thead>
+          <thead><tr><th>{t("Invoice")}</th><th>{t("Date")}</th><th>{t("Due")}</th><th>{t("Customer")}</th>{admin && <th>{t("Salesperson")}</th>}<th>{t("Payment status")}</th><th className="num">{t("Total")}</th><th className="num">{t("Paid")}</th><th className="num">{t("Balance")}</th></tr></thead>
           <tbody>
             {invoices.map((i) => {
               const ps = payStatus(i, now);
@@ -41,7 +43,7 @@ export default async function Invoices({ searchParams }) {
                 </tr>
               );
             })}
-            {!invoices.length && <tr><td colSpan={9} className="text-slate-500">No invoices.</td></tr>}
+            {!invoices.length && <tr><td colSpan={9} className="text-slate-500">{t("No invoices.")}</td></tr>}
           </tbody>
         </table>
       </div>

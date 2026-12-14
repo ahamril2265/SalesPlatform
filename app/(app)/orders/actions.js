@@ -7,6 +7,8 @@ import { log } from "@/lib/audit";
 import { nextNumber } from "@/lib/numbering";
 import { lineCalc, totals } from "@/lib/money";
 import { uomsFor } from "@/lib/uom";
+import { consumeStock } from "@/lib/stock";
+import { getSettings } from "@/lib/settings";
 
 const refresh = () => ["/orders", "/review", "/products", "/invoices", "/"].forEach((p) => revalidatePath(p));
 
@@ -19,11 +21,10 @@ async function buildLines(tx, raw, user) {
   if (!clean.length) throw new Error("Add at least one product");
   const products = await tx.product.findMany({ where: { id: { in: clean.map((l) => l.productId) }, active: true }, include: { uoms: true } });
   const byId = Object.fromEntries(products.map((p) => [p.id, p]));
+  const maxDisc = isAdmin(user) ? 100 : Number((await getSettings()).maxSalesDiscount) || 0;
   return clean.map((l) => {
     const p = byId[l.productId];
     if (!p) throw new Error("A product in this order is no longer available");
-    // Salespeople may give up to 20% discount; admins any amount.
-    const maxDisc = isAdmin(user) ? 100 : 20;
     if (l.discount < 0 || l.discount > maxDisc) throw new Error(`Discount must be between 0 and ${maxDisc}%`);
     const u = uomsFor(p).find((x) => x.name === l.uom) || uomsFor(p)[0];
     return { productId: p.id, uom: u.name, factor: u.factor, qty: l.qty, price: u.price, discount: l.discount, taxRate: 0, _p: p };
@@ -134,25 +135,25 @@ export async function invoiceOrder(id) {
       const o = await tx.order.findUniqueOrThrow({ where: { id }, include: { customer: true, lines: { include: { product: true } } } });
       if (o.status !== "APPROVED") throw new Error("Approve the order first");
       const number = await nextNumber(tx, "INV");
-      const lines = o.lines.map((l) => {
-        const c = lineCalc(l);
-        return { productId: l.productId, description: `${l.product.code} ${l.product.name}`, uom: l.uom, factor: l.factor, qty: l.qty, price: l.price,
-          discount: l.discount, taxRate: 0, amount: c.amount, tax: 0, cost: l.product.cost };
-      });
+      // Take stock out oldest-lot-first and record what it actually cost.
+      const lines = [];
+      for (const l of o.lines) {
+        const base = l.qty * l.factor;
+        const costTotal = await consumeStock(tx, { productId: l.productId, qty: base, reason: "Sale", ref: number, fallbackCost: l.product.cost });
+        await tx.product.update({ where: { id: l.productId }, data: { reserved: { decrement: base } } });
+        lines.push({ productId: l.productId, description: `${l.product.code} ${l.product.name}`, uom: l.uom, factor: l.factor, qty: l.qty, price: l.price,
+          discount: l.discount, taxRate: 0, amount: lineCalc(l).amount, tax: 0, cost: Math.round(costTotal / base), costTotal });
+      }
       const t = totals(o.lines);
       const due = new Date();
       due.setDate(due.getDate() + o.customer.termsDays);
       const inv = await tx.invoice.create({
         data: { number, orderId: o.id, customerId: o.customerId, dueDate: due, ...t, lines: { create: lines } },
       });
-      for (const l of o.lines) {
-        await tx.product.update({ where: { id: l.productId }, data: { stock: { decrement: l.qty * l.factor }, reserved: { decrement: l.qty * l.factor } } });
-        await tx.stockMove.create({ data: { productId: l.productId, qty: -l.qty * l.factor, reason: "Sale", ref: number } });
-      }
       await tx.order.update({ where: { id }, data: { status: "INVOICED" } });
       await log(admin, "create", "invoice", number, { order: o.number, total: t.total }, tx);
       return inv.id;
-    });
+    }, { timeout: 20000 });
   } catch (e) {
     return { error: e.message };
   }

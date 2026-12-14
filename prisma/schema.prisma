@@ -22,6 +22,20 @@ enum OrderStatus {
   INVOICED
 }
 
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
 enum InvoiceStatus {
   ISSUED
   PAID
@@ -38,6 +52,8 @@ model User {
   createdAt DateTime  @default(now())
   orders    Order[]
   logs      AuditLog[]
+  paymentsRaised   Payment[] @relation("raisedBy")
+  paymentsVerified Payment[] @relation("verifiedBy")
 }
 
 model Product {
@@ -58,6 +74,7 @@ model Product {
   invLines  InvoiceLine[]
   moves     StockMove[]
   uoms      ProductUom[]
+  batches   StockBatch[]
 }
 
 // Extra selling units. Stock is always counted in the product's base unit;
@@ -71,6 +88,22 @@ model ProductUom {
   price     Int     // sen, for one of this unit
 
   @@unique([productId, name])
+}
+
+// A lot of stock bought at one cost price. Sales use the oldest lots first (FIFO),
+// so the cost of goods sold reflects what each piece actually cost.
+model StockBatch {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  qtyIn     Int      // base units received
+  remaining Int      // base units not yet sold
+  unitCost  Int      // cents per base unit
+  reason    String
+  ref       String?
+  createdAt DateTime @default(now())
+
+  @@index([productId, remaining])
 }
 
 model StockMove {
@@ -115,6 +148,9 @@ model Order {
   updatedAt    DateTime    @updatedAt
   lines        OrderLine[]
   invoice      Invoice?
+
+  @@index([status])
+  @@index([salespersonId, createdAt])
 }
 
 model OrderLine {
@@ -148,6 +184,10 @@ model Invoice {
   lines      InvoiceLine[]
   payments   Payment[]
   creditNote CreditNote?
+
+  @@index([status, dueDate])
+  @@index([customerId])
+  @@index([date])
 }
 
 model InvoiceLine {
@@ -165,7 +205,8 @@ model InvoiceLine {
   taxRate     Int
   amount      Int     // after discount, before tax
   tax         Int
-  cost        Int     // base-unit cost at time of sale
+  cost        Int     // average base-unit cost at time of sale
+  costTotal   Int     @default(0) // actual cost of this line from stock lots
 }
 
 model CreditNote {
@@ -179,14 +220,59 @@ model CreditNote {
 }
 
 model Payment {
+  id           Int           @id @default(autoincrement())
+  invoiceId    Int
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id])
+  date         DateTime      @default(now())
+  amount       Int
+  method       String        // cash, bank transfer, cheque, card
+  account      String?       // receiving account name (kept for history)
+  accountId    Int?
+  accountRef   Account?      @relation(fields: [accountId], references: [id])
+  reference    String?
+  status       PaymentStatus @default(VERIFIED)
+  raisedById   Int?
+  raisedBy     User?         @relation("raisedBy", fields: [raisedById], references: [id])
+  verifiedById Int?
+  verifiedBy   User?         @relation("verifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt   DateTime?
+  rejectReason String?
+  createdAt    DateTime      @default(now())
+
+  @@index([status])
+  @@index([invoiceId])
+}
+
+// Chart of accounts. Accounts marked isPayment appear in the "Received into" list.
+model Account {
+  id         Int          @id @default(autoincrement())
+  code       String       @unique
+  name       String
+  type       AccountType
+  isPayment  Boolean      @default(false)
+  active     Boolean      @default(true)
+  payments   Payment[]
+  adjustments Adjustment[]
+}
+
+// Manual entries made in the Financial Audit tab (corrections, write-offs, other income).
+// Positive amount increases the account's normal balance.
+model Adjustment {
   id        Int      @id @default(autoincrement())
-  invoiceId Int
-  invoice   Invoice  @relation(fields: [invoiceId], references: [id])
-  date      DateTime @default(now())
+  date      DateTime
+  accountId Int
+  account   Account  @relation(fields: [accountId], references: [id])
   amount    Int
-  method    String   // cash, bank transfer, cheque, card
-  account   String?  // receiving account name, e.g. "BIBD Current A/C"
-  reference String?
+  reason    String
+  createdById Int?
+  createdAt DateTime @default(now())
+
+  @@index([date])
+}
+
+model Setting {
+  key   String @id
+  value String
 }
 
 model Expense {
@@ -199,6 +285,8 @@ model Expense {
   tax       Int      @default(0)
   notes     String?
   createdAt DateTime @default(now())
+
+  @@index([date])
 }
 
 model Counter {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE, readSession } from "./lib/session";
 
-const ADMIN_ONLY = ["/review", "/payments", "/expenses", "/reports", "/users", "/audit"];
+const ADMIN_ONLY = ["/review", "/payments", "/expenses", "/reports", "/users", "/audit", "/finance", "/settings"];
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;

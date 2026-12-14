@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { log } from "@/lib/audit";
 import { toSen } from "@/lib/money";
+import { getSettings } from "@/lib/settings";
 
 export async function saveCustomer(_prev, f) {
   try {
@@ -16,6 +17,8 @@ export async function saveCustomer(_prev, f) {
     if (isAdmin(user)) {
       data.creditLimit = toSen(f.get("creditLimit"));
       data.termsDays = Math.max(0, parseInt(f.get("termsDays") || "30", 10) || 0);
+    } else if (!id) {
+      data.termsDays = Number((await getSettings()).defaultTermsDays) || 30;
     }
     if (id) {
       if (!isAdmin(user)) throw new Error("Only admins can edit customers");
